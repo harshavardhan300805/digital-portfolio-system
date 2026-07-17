@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Create Your Portfolio — Portfolio Studio</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell">
+    <div class="brand"><span class="mark">PS</span> Portfolio Studio</div>
+    <nav class="site-nav">
+      <a href="index.html">Dashboard</a>
+      <a href="create.html">New Portfolio</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" style="padding: 64px 0 48px;">
+  <div class="shell">
+    <div class="eyebrow reveal">Step 1 of 1</div>
+    <h1 style="font-size: clamp(30px, 4.4vw, 44px);" class="reveal">Set the plates for your catalog.</h1>
+    <p class="lede reveal">Everything you enter updates the preview on the right. When you publish,
+      you'll be taken straight to your finished portfolio page.</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 24px;">
+  <div class="shell">
+    <form id="builderForm" class="builder">
+
+      <!-- LEFT: form fields -->
+      <div>
+        <div class="field-group">
+          <label for="photoInput">Profile photo (optional)</label>
+          <div class="photo-drop" id="photoDrop">
+            <span id="photoPlaceholder">Click to upload a square image</span>
+            <img id="photoPreviewImg" style="display:none" />
+            <input type="file" id="photoInput" accept="image/*" />
+          </div>
+          <div class="hint">Stored on this device only. Keep it under ~500KB for best performance.</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="fullName">Full name</label>
+            <input type="text" id="fullName" placeholder="Ada Lovelace" required />
+          </div>
+          <div class="field-group">
+            <label for="title">Professional title</label>
+            <input type="text" id="title" placeholder="Product Designer" required />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="bio">About / bio</label>
+          <textarea id="bio" placeholder="A few sentences about what you do and what you care about."></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="you@example.com" />
+          </div>
+          <div class="field-group">
+            <label for="location">Location</label>
+            <input type="text" id="location" placeholder="Hyderabad, India" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="skillsInput">Skills</label>
+          <div class="tag-input-wrap" id="tagWrap">
+            <input type="text" id="skillsInput" placeholder="Type a skill and press Enter" />
+          </div>
+          <div class="hint">Press Enter or comma to add each skill.</div>
+        </div>
+
+        <div class="field-group">
+          <label>Accent color</label>
+          <div class="swatches" id="swatches">
+            <span class="swatch active" data-color="#8a6d3b" style="background:#8a6d3b"></span>
+            <span class="swatch" data-color="#2f4538" style="background:#2f4538"></span>
+            <span class="swatch" data-color="#5b6ea8" style="background:#5b6ea8"></span>
+            <span class="swatch" data-color="#9a4c3f" style="background:#9a4c3f"></span>
+            <span class="swatch" data-color="#16211c" style="background:#16211c"></span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Projects</label>
+          <div id="projectsWrap"></div>
+          <button type="button" class="add-project-btn" id="addProjectBtn">＋ Add another project</button>
+        </div>
+
+        <div class="field-group">
+          <label>Links</label>
+          <div class="field-row">
+            <input type="url" id="linkedin" placeholder="LinkedIn URL" />
+            <input type="url" id="github" placeholder="GitHub URL" />
+          </div>
+          <div class="field-row" style="margin-top:14px;">
+            <input type="url" id="twitter" placeholder="Twitter / X URL" />
+            <input type="url" id="website" placeholder="Personal website URL" />
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="submit" class="btn">Publish Portfolio →</button>
+          <a class="btn ghost" href="index.html">Cancel</a>
+        </div>
+      </div>
+
+      <!-- RIGHT: live preview -->
+      <div class="preview-pane reveal">
+        <div class="preview-label"><span>Live preview</span><span>Plate No. —</span></div>
+        <div class="preview-photo" id="pvPhoto"></div>
+        <div class="preview-name" id="pvName">Your Name</div>
+        <div class="preview-title" id="pvTitle">Your professional title</div>
+        <div class="preview-bio" id="pvBio">Your bio will appear here as you type.</div>
+        <div class="preview-skills" id="pvSkills"></div>
+        <div class="preview-projects" id="pvProjects"></div>
+      </div>
+
+    </form>
+  </div>
+</section>
+
+<script src="app.js"></script>
+<script>
+  let skills = [];
+  let accentColor = '#8a6d3b';
+  let photoData = '';
+  let projectCount = 0;
+
+  /* ---------- photo upload ---------- */
+  const photoInput = document.getElementById('photoInput');
+  photoInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      photoData = reader.result;
+      document.getElementById('photoPreviewImg').src = photoData;
+      document.getElementById('photoPreviewImg').style.display = 'block';
+      document.getElementById('photoPlaceholder').style.display = 'none';
+      updatePreview();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* ---------- skills tag input ---------- */
+  const skillsInput = document.getElementById('skillsInput');
+  const tagWrap = document.getElementById('tagWrap');
+
+  skillsInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = skillsInput.value.trim().replace(/,$/, '');
+      if (val && !skills.includes(val)) {
+        skills.push(val);
+        renderTags();
+        updatePreview();
+      }
+      skillsInput.value = '';
+    }
+  });
+
+  function renderTags() {
+    tagWrap.querySelectorAll('.tag-chip').forEach(el => el.remove());
+    skills.forEach((s, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'tag-chip';
+      chip.innerHTML = `${escapeHtml(s)} <button type="button" aria-label="Remove ${escapeHtml(s)}">×</button>`;
+      chip.querySelector('button').addEventListener('click', () => {
+        skills.splice(i, 1);
+        renderTags();
+        updatePreview();
+      });
+      tagWrap.insertBefore(chip, skillsInput);
+    });
+  }
+
+  /* ---------- accent swatches ---------- */
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      accentColor = sw.dataset.color;
+    });
+  });
+
+  /* ---------- projects ---------- */
+  const projectsWrap = document.getElementById('projectsWrap');
+  document.getElementById('addProjectBtn').addEventListener('click', () => addProjectRow());
+
+  function addProjectRow(data = {}) {
+    projectCount++;
+    const id = 'proj_' + projectCount;
+    const card = document.createElement('div');
+    card.className = 'project-card';
+    card.dataset.id = id;
+    card.innerHTML = `
+      <button type="button" class="remove-project">Remove</button>
+      <div class="field-group" style="margin-bottom:14px;">
+        <label>Project title</label>
+        <input type="text" class="proj-title" placeholder="Reef — a booking platform" value="${escapeHtml(data.title||'')}" />
+      </div>
+      <div class="field-group" style="margin-bottom:14px;">
+        <label>Description</label>
+        <textarea class="proj-desc" placeholder="What it is and the part you played.">${escapeHtml(data.description||'')}</textarea>
+      </div>
+      <div class="field-group" style="margin-bottom:0;">
+        <label>Link (optional)</label>
+        <input type="url" class="proj-link" placeholder="https://" value="${escapeHtml(data.link||'')}" />
+      </div>
+    `;
+    card.querySelector('.remove-project').addEventListener('click', () => {
+      card.remove();
+      updatePreview();
+    });
+    card.querySelectorAll('input, textarea').forEach(inp => inp.addEventListener('input', updatePreview));
+    projectsWrap.appendChild(card);
+  }
+  addProjectRow(); // start with one
+
+  /* ---------- live preview ---------- */
+  const previewFields = ['fullName', 'title', 'bio'];
+  previewFields.forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
+
+  function updatePreview() {
+    document.getElementById('pvName').textContent = document.getElementById('fullName').value || 'Your Name';
+    document.getElementById('pvTitle').textContent = document.getElementById('title').value || 'Your professional title';
+    document.getElementById('pvBio').textContent = document.getElementById('bio').value || 'Your bio will appear here as you type.';
+
+    const photoEl = document.getElementById('pvPhoto');
+    photoEl.style.backgroundImage = photoData ? `url(${photoData})` : 'none';
+
+    const skillsEl = document.getElementById('pvSkills');
+    skillsEl.innerHTML = skills.map(s => `<span>${escapeHtml(s)}</span>`).join('');
+
+    const projEl = document.getElementById('pvProjects');
+    const cards = [...projectsWrap.querySelectorAll('.project-card')];
+    projEl.innerHTML = cards.map(c => {
+      const t = c.querySelector('.proj-title').value;
+      return t ? `<div class="p-item"><strong>${escapeHtml(t)}</strong></div>` : '';
+    }).join('');
+  }
+
+  /* ---------- submit ---------- */
+  document.getElementById('builderForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const fullName = document.getElementById('fullName').value.trim();
+    const title = document.getElementById('title').value.trim();
+    if (!fullName || !title) {
+      showToast('Name and title are required');
+      return;
+    }
+
+    const projects = [...projectsWrap.querySelectorAll('.project-card')].map(c => ({
+      title: c.querySelector('.proj-title').value.trim(),
+      description: c.querySelector('.proj-desc').value.trim(),
+      link: c.querySelector('.proj-link').value.trim()
+    })).filter(p => p.title);
+
+    const portfolio = {
+      fullName,
+      title,
+      bio: document.getElementById('bio').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      location: document.getElementById('location').value.trim(),
+      photo: photoData,
+      skills,
+      accent: accentColor,
+      projects,
+      social: {
+        linkedin: document.getElementById('linkedin').value.trim(),
+        github: document.getElementById('github').value.trim(),
+        twitter: document.getElementById('twitter').value.trim(),
+        website: document.getElementById('website').value.trim()
+      }
+    };
+
+    const id = savePortfolio(portfolio);
+    showToast('Portfolio published — redirecting…');
+    setTimeout(() => { location.href = `portfolio.html?id=${id}`; }, 500);
+  });
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+</script>
+</body>
+</html>

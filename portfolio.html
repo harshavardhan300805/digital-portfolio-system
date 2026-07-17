@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Portfolio — Portfolio Studio</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell">
+    <div class="brand"><span class="mark">PS</span> Portfolio Studio</div>
+    <nav class="site-nav">
+      <a href="index.html">Dashboard</a>
+      <a href="create.html">New Portfolio</a>
+    </nav>
+  </div>
+</header>
+
+<div id="root"></div>
+
+<script src="app.js"></script>
+<script>
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str || '';
+    return d.innerHTML;
+  }
+
+  function renderNotFound() {
+    document.getElementById('root').innerHTML = `
+      <div class="shell not-found">
+        <div class="eyebrow" style="justify-content:center;">Missing plate</div>
+        <h1>This portfolio doesn't exist</h1>
+        <p>It may have been deleted, or the link is incomplete.</p>
+        <a class="btn" href="create.html">＋ Create a Portfolio</a>
+        <a class="btn ghost" href="index.html" style="margin-left:12px;">Back to Dashboard</a>
+      </div>`;
+  }
+
+  function renderPortfolio(p) {
+    const accent = p.accent || '#8a6d3b';
+    document.title = `${p.fullName} — Portfolio Studio`;
+
+    const socialLinks = Object.entries(p.social || {})
+      .filter(([, v]) => v)
+      .map(([k, v]) => `<a href="${escapeHtml(v)}" target="_blank" rel="noopener">${k}</a>`)
+      .join('');
+
+    const skillsHtml = (p.skills || []).map(s => `<span>${escapeHtml(s)}</span>`).join('');
+
+    const projectsHtml = (p.projects || []).map((proj, i) => `
+      <div class="pv-project reveal" style="transition-delay:${i * 60}ms">
+        <div class="plate-no">${plateNumber(i + 1)}</div>
+        <h3>${escapeHtml(proj.title)}</h3>
+        ${proj.description ? `<p>${escapeHtml(proj.description)}</p>` : ''}
+        ${proj.link ? `<a class="proj-link" href="${escapeHtml(proj.link)}" target="_blank" rel="noopener">Visit project ↗</a>` : ''}
+      </div>
+    `).join('');
+
+    document.getElementById('root').innerHTML = `
+      <section class="pv-hero">
+        <div class="shell">
+          ${p.photo ? `<div class="pv-photo reveal is-visible" style="background-image:url(${p.photo})"></div>` : ''}
+          <div class="eyebrow reveal is-visible" style="--tw:0">${formatDate(p.createdAt)}</div>
+          <h1 class="reveal is-visible">${escapeHtml(p.fullName)}</h1>
+          <div class="pv-title reveal is-visible">${escapeHtml(p.title)}</div>
+          ${p.bio ? `<p class="pv-bio reveal is-visible">${escapeHtml(p.bio)}</p>` : ''}
+          <div class="pv-meta reveal is-visible">
+            ${p.email ? `<a href="mailto:${escapeHtml(p.email)}">${escapeHtml(p.email)}</a>` : ''}
+            ${p.location ? `<span>${escapeHtml(p.location)}</span>` : ''}
+            ${socialLinks}
+          </div>
+          ${skillsHtml ? `<div class="pv-skills reveal is-visible">${skillsHtml}</div>` : ''}
+        </div>
+      </section>
+
+      ${projectsHtml ? `
+      <section class="section">
+        <div class="shell">
+          <div class="section-head reveal">
+            <h2>Selected Work</h2>
+          </div>
+          <div class="pv-projects">${projectsHtml}</div>
+        </div>
+      </section>` : ''}
+
+      <div class="shell">
+        <div class="pv-footer">
+          Built with Portfolio Studio · <a href="index.html" style="text-decoration:underline;">Back to Dashboard</a>
+        </div>
+      </div>
+    `;
+
+    document.documentElement.style.setProperty('--accent', accent);
+    initRevealObserver();
+  }
+
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const portfolio = id ? getPortfolioById(id) : null;
+
+  if (portfolio) {
+    renderPortfolio(portfolio);
+  } else {
+    renderNotFound();
+  }
+</script>
+</body>
+</html>

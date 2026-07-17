@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Portfolio Studio — Build your digital portfolio</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell">
+    <div class="brand"><span class="mark">PS</span> Portfolio Studio</div>
+    <nav class="site-nav">
+      <a href="index.html">Dashboard</a>
+      <a href="create.html">New Portfolio</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="shell">
+    <div class="eyebrow reveal">No account needed</div>
+    <h1 class="reveal">Assemble a <em>portfolio</em> worth exhibiting.</h1>
+    <p class="lede reveal">Fill in one form — your work, your words, your links — and get a
+      polished, share-ready portfolio page in under five minutes. Everything is saved right
+      here in this browser, so you can return, revise, and keep building your catalog.</p>
+    <div class="hero-actions reveal">
+      <a class="btn" href="create.html">＋ Create New Portfolio</a>
+      <span class="hero-note">Saved locally on this device — nothing to sign in to.</span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="shell">
+    <div class="section-head reveal">
+      <h2>Your Portfolios</h2>
+      <span class="hero-note" id="countLabel"></span>
+    </div>
+
+    <div id="portfolioList"></div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="shell" style="display:flex; justify-content:space-between; width:100%;">
+    <span>Portfolio Studio</span>
+    <span>Stored locally in your browser</span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+  function renderList() {
+    const listEl = document.getElementById('portfolioList');
+    const countEl = document.getElementById('countLabel');
+    const portfolios = getPortfolios();
+
+    countEl.textContent = portfolios.length
+      ? portfolios.length + (portfolios.length === 1 ? ' entry' : ' entries')
+      : '';
+
+    if (!portfolios.length) {
+      listEl.innerHTML = `
+        <div class="empty-state reveal is-visible">
+          <div class="eyebrow">Empty catalog</div>
+          <h3>Nothing exhibited yet</h3>
+          <p>Your first portfolio will appear here as soon as it's published. It only takes
+             a few fields to get started.</p>
+          <a class="btn" href="create.html">＋ Create New Portfolio</a>
+        </div>`;
+      return;
+    }
+
+    listEl.innerHTML = `<div class="plate-grid">${portfolios.map((p, i) => `
+      <div class="plate reveal is-visible" style="transition-delay:${Math.min(i,8) * 40}ms">
+        <div class="plate-no">${plateNumber(portfolios.length - i)}</div>
+        <h3>${escapeHtml(p.fullName || 'Untitled')}</h3>
+        <div class="plate-role">${escapeHtml(p.title || '')}</div>
+        <div class="plate-date">
+          <span>${formatDate(p.createdAt)}</span>
+          <div class="plate-actions">
+            <button class="icon-btn" onclick="location.href='portfolio.html?id=${p.id}'">View</button>
+            <button class="icon-btn danger" onclick="handleDelete('${p.id}')">Delete</button>
+          </div>
+        </div>
+      </div>
+    `).join('')}</div>`;
+  }
+
+  function handleDelete(id) {
+    if (!confirm('Delete this portfolio? This cannot be undone.')) return;
+    deletePortfolio(id);
+    renderList();
+    showToast('Portfolio deleted');
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  renderList();
+</script>
+</body>
+</html>
